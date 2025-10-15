@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CRM Pelanggan - Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{
+      --bg:#f4f7fb; --card:#ffffff; --muted:#6b7280; --primary:#0f4c81; --accent:#0b78d1;
+      --radius:10px; --shadow: 0 6px 18px rgba(12,38,76,0.08);
+      font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:#0b1220}
+    .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+    
+    /* Sidebar */
+    .sidebar{background:linear-gradient(180deg,#072a4a 0%, #0f4c81 100%);color:#fff;padding:20px}
+    .logo{font-weight:700;font-size:18px;margin-bottom:20px}
+    .nav{list-style:none;padding:0;margin:0}
+    .nav li{padding:10px 12px;border-radius:8px;margin-bottom:6px;cursor:pointer}
+    .nav li:hover{background:rgba(255,255,255,0.06)}
+    .nav li.active{background:rgba(255,255,255,0.12)}
+    .nav small{display:block;color:rgba(255,255,255,0.8);margin-top:4px}
+
+    /* Header */
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;background:transparent}
+    .header-left{display:flex;gap:16px;align-items:center}
+    .date-box{background:var(--card);padding:8px 12px;border-radius:8px;box-shadow:var(--shadow)}
+
+    /* Main */
+    .main{padding:18px}
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:18px}
+    .card{background:var(--card);padding:16px;border-radius:var(--radius);box-shadow:var(--shadow)}
+    .card h3{margin:0;font-size:14px;color:var(--muted)}
+    .card .value{font-size:24px;font-weight:600;margin-top:8px}
+
+    /* Content layout */
+    .content{display:flex;gap:16px}
+    .left-col{flex:1}
+    .right-col{width:420px}
+
+    /* Table */
+    table{width:100%;border-collapse:collapse}
+    thead th{background:#f1f5f9;padding:10px;text-align:left;font-size:13px;color:var(--muted)}
+    tbody td{padding:10px;background:white;border-bottom:1px solid #eef2f6}
+    .small{font-size:12px;color:var(--muted)}
+
+    /* Controls */
+    .controls{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+    .btn{padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+    .btn.primary{background:var(--primary);color:#fff}
+    .btn.ghost{background:transparent;border:1px solid #e6eef9}
+
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;z-index:1000}
+    .modal{background:var(--card);padding:18px;border-radius:12px;width:720px;max-width:95%}
+    .form-row{display:flex;gap:10px;margin-bottom:10px}
+    .form-row input, .form-row select, textarea{flex:1;padding:8px;border-radius:8px;border:1px solid #e6eef9}
+
+    /* Calendar Styles */
+    .calendar{background:var(--card);border-radius:var(--radius);padding:16px}
+    .calendar-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .calendar-header h3{margin:0;font-size:16px}
+    .calendar-nav{display:flex;gap:8px}
+    .calendar-nav button{padding:6px 12px;border:none;background:var(--primary);color:white;border-radius:6px;cursor:pointer}
+    .calendar-nav button:hover{background:var(--accent)}
+    .calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+    .calendar-day-header{text-align:center;padding:8px;font-size:11px;font-weight:600;color:var(--muted)}
+    .calendar-day{background:#f8fafc;padding:8px 4px;border-radius:6px;min-height:70px;font-size:12px;cursor:pointer;position:relative}
+    .calendar-day:hover{background:#e2e8f0}
+    .calendar-day.other-month{opacity:0.3}
+    .calendar-day.today{background:#e0f2fe;border:2px solid var(--accent)}
+    .calendar-day-number{font-weight:600;margin-bottom:4px}
+    .calendar-event{background:var(--accent);color:white;padding:2px 4px;border-radius:4px;font-size:10px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .calendar-event.visiting{background:#10b981}
+    .calendar-event.planning{background:#f59e0b}
+
+    /* File Upload Styles */
+    .upload-area{border:2px dashed #cbd5e1;border-radius:8px;padding:20px;text-align:center;margin:12px 0;cursor:pointer;transition:all 0.3s}
+    .upload-area:hover{border-color:var(--accent);background:#f8fafc}
+    .upload-area.dragover{border-color:var(--accent);background:#e0f2fe}
+    .file-list{margin-top:12px}
+    .file-item{display:flex;align-items:center;justify-content:space-between;padding:8px;background:#f8fafc;border-radius:6px;margin-bottom:6px}
+    .file-item-info{display:flex;align-items:center;gap:8px}
+    .file-icon{width:32px;height:32px;background:var(--accent);color:white;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px}
+    .btn-delete{background:#ef4444;color:white;padding:4px 8px;border-radius:4px;border:none;cursor:pointer;font-size:11px}
+    .btn-delete:hover{background:#dc2626}
+
+    footer{padding:18px;text-align:center;color:var(--muted)}
+
+    @media (max-width:900px){.app{grid-template-columns:1fr}.right-col{display:none}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="logo">CRM MONITORING</div>
+      <div class="small">Sistem Monitoring Pelanggan</div>
+      <ul class="nav" id="menu">
+        <li class="active" data-page="dashboard">Dashboard</li>
+        <li data-page="masterpelanggan">Master Pelanggan</li>
+        <li data-page="visiting">Visiting</li>
+        <li data-page="jeniskegiatan">Jenis Kegiatan</li>
+      </ul>
+    </aside>
+
+    <main style="background:transparent">
+      <header>
+        <div class="header-left">
+          <h2 style="margin:0">Dashboard</h2>
+          <div class="date-box" id="datetime">--</div>
+        </div>
+        <div>
+          <button class="btn ghost" id="open-sample">➕ Tambah Sample Visiting</button>
+        </div>
+      </header>
+
+      <section class="main" id="page-root">
+        <!-- Pages will be injected here -->
+      </section>
+
+      <footer>© 2025 CRM Monitoring System</footer>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modal">
+    <div class="modal" role="dialog">
+      <h3 id="modal-title">Tambah Visiting</h3>
+      <div style="margin-top:8px">
+        <div class="form-row">
+          <input id="m-idvisit" placeholder="ID Visit (misal VST002)" />
+          <input id="m-tglvisit" type="date" />
+        </div>
+        <div class="form-row">
+          <select id="m-idcust"></select>
+          <select id="m-idcc"></select>
+        </div>
+        <div class="form-row">
+          <select id="m-pic"></select>
+          <input id="m-hasil" placeholder="Hasil visit / kesepakatan" />
+        </div>
+        <div class="form-row">
+          <input id="m-evident" placeholder="evident (file path)" />
+          <input id="m-voicenote" placeholder="voicenote (file path)" />
+        </div>
+        <div class="form-row">
+          <input id="m-jadwal" type="date" placeholder="Jadwal Selanjutnya" />
+        </div>
+        <div style="text-align:right;margin-top:10px">
+          <button class="btn" id="modal-cancel">Batal</button>
+          <button class="btn primary" id="modal-save">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /********************
+     Sample data (in-memory)
+    ********************/
+    const masterpelanggan = [
+      { idcust: 'CUST001', tglbuat: '2025-06-01', namacust: 'Pemkab Kendari' },
+      { idcust: 'CUST002', tglbuat: '2025-06-15', namacust: 'PT Maju Jaya' }
+    ];
+
+    const pic = [
+      { idpic: 'PIC01', idcust: 'CUST001', namapic: 'Budi', jabatan: 'Manager', nohp: '0812345...', email: 'budi@mail.com', hobby: 'Golf', keterangan: '-', history: 'Kabid → Kadis 2024' },
+      { idpic: 'PIC02', idcust: 'CUST001', namapic: 'Santi', jabatan: 'Staff', nohp: '0812987...', email: 'santi@mail.com', hobby: 'Berenang', keterangan: '-', history: '-' },
+      { idpic: 'PIC03', idcust: 'CUST002', namapic: 'Ahmad', jabatan: 'Direktur', nohp: '0813456...', email: 'ahmad@mail.com', hobby: 'Membaca', keterangan: '-', history: '-' }
+    ];
+
+    const pelanggancc = [
+      { idcust:'CUST001', idcc:'CC01', namadinas:'Dinas Pendidikan', pic:['PIC01','PIC02'] },
+      { idcust:'CUST002', idcc:'CC02', namadinas:'Divisi Procurement', pic:['PIC03'] }
+    ];
+
+    const jenis_kegiatan = [ 
+      { id:1, namakegiatan:'Kunjungan Rutin' }, 
+      { id:2, namakegiatan:'Follow‑up Undangan' },
+      { id:3, namakegiatan:'Presentasi Produk' }
+    ];
+
+    const dokumen_kegiatan = [];
+
+    const visiting = [
+      { idvisit:'VST001', tglvisit:'2025-06-10', hasilvisit_kesepakatan:'Permintaan harga', evident:'photo_dok.pdf', voicenote:'voice1.mp3', jadwalselanjutnya:'2025-06-17', idcust:'CUST001', idcc:'CC01', pic:'PIC01' },
+      { idvisit:'VST002', tglvisit:'2025-10-15', hasilvisit_kesepakatan:'Demo produk berhasil', evident:'demo.pdf', voicenote:'voice2.mp3', jadwalselanjutnya:'2025-10-22', idcust:'CUST002', idcc:'CC02', pic:'PIC03' }
+    ];
+
+    const planning = [
+      { idplan:'PLN001', tgl:'2025-06-17', jeniskegiatan:2, jadwalselanjutnya:'-', idvisit:'VST001' },
+      { idplan:'PLN002', tgl:'2025-10-22', jeniskegiatan:1, jadwalselanjutnya:'-', idvisit:'VST002' },
+      { idplan:'PLN003', tgl:'2025-10-25', jeniskegiatan:3, jadwalselanjutnya:'-', idvisit:'VST002' }
+    ];
+
+    /********************
+     Helpers
+    ********************/
+    function $(sel){return document.querySelector(sel)}
+    function $all(sel){return Array.from(document.querySelectorAll(sel))}
+
+    function formatDateISO(d){
+      if(!d) return '-'
+      const dt = new Date(d);
+      if(isNaN(dt)) return d;
+      return dt.toISOString().slice(0,10);
+    }
+
+    function nowDateTime(){
+      const d = new Date();
+      return d.toLocaleString('id-ID', { dateStyle:'full', timeStyle:'short' });
+    }
+
+    function nextId(prefix, arr, field){
+      const nums = arr.map(x=>{ const m = x[field].match(/(\d+)$/); return m?parseInt(m[1],10):0 }).filter(Boolean);
+      const n = nums.length?Math.max(...nums)+1:1; return prefix + String(n).padStart(3,'0');
+    }
+
+    /********************
+     UI Rendering
+    ********************/
+    function renderPage(){
+      const root = $('#page-root');
+      const active = document.querySelector('.nav li.active').dataset.page;
+      if(active==='dashboard') root.innerHTML = renderDashboard();
+      if(active==='masterpelanggan') root.innerHTML = renderMasterPelanggan();
+      if(active==='pic') root.innerHTML = renderPIC();
+      if(active==='pelanggancc') root.innerHTML = renderPelangganCC();
+      if(active==='visiting') root.innerHTML = renderVisiting();
+      if(active==='planning') root.innerHTML = renderPlanning();
+      if(active==='jeniskegiatan') root.innerHTML = renderJenisKegiatan();
+      hydrateListeners();
+    }
+
+    function renderDashboard(){
+      const jumlahP = masterpelanggan.length;
+      const jumlahV = visiting.length;
+      const jumlahPL = planning.length;
+
+      return `
+        <div class="grid-3">
+          <div class="card"><h3>Total Pelanggan</h3><div class="value">${jumlahP}</div></div>
+          <div class="card"><h3>Total Visiting</h3><div class="value">${jumlahV}</div></div>
+          <div class="card"><h3>Total Planning</h3><div class="value">${jumlahPL}</div></div>
+        </div>
+
+        <div class="content">
+          <div class="left-col">
+            <div class="card" style="margin-bottom:16px">
+              <h3>📅 Kalender Kegiatan</h3>
+              <div id="calendar-container"></div>
+            </div>
+
+            <div class="card" style="margin-bottom:16px">
+              <h3>🕒 Kunjungan Terakhir</h3>
+              <table>
+                <thead><tr><th>ID Visit</th><th>Tanggal</th><th>Pelanggan</th><th>Hasil</th></tr></thead>
+                <tbody>
+                ${visiting.slice(-5).reverse().map(v=>`<tr><td>${v.idvisit}</td><td>${v.tglvisit}</td><td>${v.idcust}</td><td class="small">${v.hasilvisit_kesepakatan}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card">
+              <h3>📈 Grafik Kunjungan</h3>
+              <canvas id="chartVisits" height="120"></canvas>
+            </div>
+          </div>
+
+          <aside class="right-col">
+            <div class="card">
+              <h3>📌 Upcoming Planning</h3>
+              <table>
+                <thead><tr><th>ID Plan</th><th>Tanggal</th><th>Kegiatan</th></tr></thead>
+                <tbody>
+                  ${planning.map(p=>`<tr><td>${p.idplan}</td><td>${p.tgl}</td><td class="small">${jenis_kegiatan.find(j=>j.id==p.jeniskegiatan)?.namakegiatan||'-'}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </aside>
+        </div>
+      `;
+    }
+
+    function renderMasterPelanggan(){
+      return `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <h3>Master Pelanggan</h3>
+            <div><button class="btn primary" id="add-master">➕ Tambah Pelanggan</button></div>
+          </div>
+          <table>
+            <thead><tr><th>ID</th><th>Tgl Buat</th><th>Nama Pelanggan</th></tr></thead>
+            <tbody>
+              ${masterpelanggan.map(m=>`<tr><td>${m.idcust}</td><td>${m.tglbuat}</td><td>${m.namacust}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderPIC(){
+      return `
+        <div class="card">
+          <h3>Data PIC (Person In Charge)</h3>
+          <table>
+            <thead><tr><th>ID</th><th>Nama</th><th>Pelanggan</th><th>Jabatan</th><th>No HP</th></tr></thead>
+            <tbody>
+              ${pic.map(p=>`<tr><td>${p.idpic}</td><td>${p.namapic}</td><td>${p.idcust}</td><td>${p.jabatan}</td><td>${p.nohp}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderPelangganCC(){
+      return `
+        <div class="card">
+          <h3>Pelanggan Cost Center</h3>
+          <table>
+            <thead><tr><th>ID CC</th><th>Nama Dinas/Divisi</th><th>PIC</th></tr></thead>
+            <tbody>
+              ${pelanggancc.map(c=>`<tr><td>${c.idcc}</td><td>${c.namadinas}</td><td>${c.pic.join(', ')}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderVisiting(){
+      return `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <h3>Data Visiting</h3>
+            <div><button class="btn primary" id="add-visiting">➕ Tambah Visiting</button></div>
+          </div>
+          <div class="controls">
+            <input id="q-vis" placeholder="🔍 Cari ID atau pelanggan..." style="flex:1;padding:8px;border-radius:8px;border:1px solid #e6eef9" />
+          </div>
+          <table>
+            <thead><tr><th>ID Visit</th><th>Tanggal</th><th>Pelanggan</th><th>Jadwal Next</th><th>Hasil</th></tr></thead>
+            <tbody>
+              ${visiting.map(v=>`<tr><td>${v.idvisit}</td><td>${v.tglvisit}</td><td>${v.idcust}</td><td>${v.jadwalselanjutnya||'-'}</td><td class="small">${v.hasilvisit_kesepakatan}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderPlanning(){
+      return `
+        <div class="card">
+          <h3>Data Planning</h3>
+          <table>
+            <thead><tr><th>ID Plan</th><th>Tanggal</th><th>Jenis Kegiatan</th><th>From Visit</th></tr></thead>
+            <tbody>
+              ${planning.map(p=>`<tr><td>${p.idplan}</td><td>${p.tgl}</td><td>${jenis_kegiatan.find(j=>j.id==p.jeniskegiatan)?.namakegiatan||'-'}</td><td>${p.idvisit}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderJenisKegiatan(){
+      return `
+        <div class="card">
+          <h3>Jenis Kegiatan</h3>
+          <table>
+            <thead><tr><th>ID</th><th>Nama Kegiatan</th></tr></thead>
+            <tbody>${jenis_kegiatan.map(j=>`<tr><td>${j.id}</td><td>${j.namakegiatan}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <h3>📁 Upload Dokumen Kegiatan</h3>
+          <div class="upload-area" id="upload-area">
+            <div style="font-size:40px;margin-bottom:8px">📁</div>
+            <p style="margin:0;color:var(--muted);font-weight:600">Klik atau drag & drop file di sini</p>
+            <p style="margin:4px 0 0;font-size:12px;color:var(--muted)">PDF, DOC, XLS, atau gambar (max 10MB)</p>
+            <input type="file" id="file-input" style="display:none" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png">
+          </div>
+          <div class="file-list" id="file-list"></div>
+        </div>
+      `;
+    }
+
+    /********************
+     Event wiring + logic
+    ********************/
+    let currentMonth = new Date().getMonth();
+    let currentYear = new Date().getFullYear();
+
+    function renderCalendar(){
+      const container = document.getElementById('calendar-container');
+      if(!container) return;
+
+      const monthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+      const dayNames = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(currentYear, currentMonth, 0).getDate();
+
+      let html = `
+        <div class="calendar">
+          <div class="calendar-header">
+            <h3>${monthNames[currentMonth]} ${currentYear}</h3>
+            <div class="calendar-nav">
+              <button id="cal-prev">‹</button>
+              <button id="cal-today">Hari Ini</button>
+              <button id="cal-next">›</button>
+            </div>
+          </div>
+          <div class="calendar-grid">
+            ${dayNames.map(d=>`<div class="calendar-day-header">${d}</div>`).join('')}
+      `;
+
+      // Previous month days
+      for(let i = firstDay - 1; i >= 0; i--){
+        html += `<div class="calendar-day other-month"><div class="calendar-day-number">${prevMonthDays - i}</div></div>`;
+      }
+
+      // Current month days
+      const today = new Date();
+      for(let day = 1; day <= daysInMonth; day++){
+        const dateStr = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const isToday = day === today.getDate() && currentMonth === today.getMonth() && currentYear === today.getFullYear();
+        
+        const visitEvents = visiting.filter(v => v.tglvisit === dateStr);
+        const planEvents = planning.filter(p => p.tgl === dateStr);
+
+        html += `<div class="calendar-day ${isToday?'today':''}">
+          <div class="calendar-day-number">${day}</div>
+          ${visitEvents.map(v=>`<div class="calendar-event visiting" title="${v.idvisit}: ${v.hasilvisit_kesepakatan}">🚗 Kunjungan</div>`).join('')}
+          ${planEvents.map(p=>`<div class="calendar-event planning" title="${p.idplan}">📋 Planning</div>`).join('')}
+        </div>`;
+      }
+
+      // Next month days
+      const totalCells = firstDay + daysInMonth;
+      const remainingCells = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+      for(let i = 1; i <= remainingCells; i++){
+        html += `<div class="calendar-day other-month"><div class="calendar-day-number">${i}</div></div>`;
+      }
+
+      html += `</div></div>`;
+      container.innerHTML = html;
+
+      // Calendar navigation
+      document.getElementById('cal-prev')?.addEventListener('click', ()=>{
+        currentMonth--; if(currentMonth < 0){ currentMonth = 11; currentYear--; }
+        renderCalendar();
+      });
+      document.getElementById('cal-next')?.addEventListener('click', ()=>{
+        currentMonth++; if(currentMonth > 11){ currentMonth = 0; currentYear++; }
+        renderCalendar();
+      });
+      document.getElementById('cal-today')?.addEventListener('click', ()=>{
+        currentMonth = new Date().getMonth(); currentYear = new Date().getFullYear();
+        renderCalendar();
+      });
+    }
+
+    function hydrateListeners(){
+      // Render calendar
+      renderCalendar();
+
+      // Chart
+      if(document.getElementById('chartVisits')){
+        const ctx = document.getElementById('chartVisits').getContext('2d');
+        const labels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct'];
+        const data = { 
+          labels, 
+          datasets:[{
+            label:'Jumlah Kunjungan',
+            data:[2,3,4,2,5,3,4,6,5,visiting.length], 
+            tension:0.3,
+            borderColor: '#0f4c81',
+            backgroundColor: 'rgba(15,76,129,0.1)',
+            fill: true
+          }] 
+        };
+        new Chart(ctx,{type:'line',data, options:{responsive:true, maintainAspectRatio:true}});
+      }
+
+      // File upload functionality
+      const uploadArea = document.getElementById('upload-area');
+      const fileInput = document.getElementById('file-input');
+      const fileList = document.getElementById('file-list');
+
+      if(uploadArea && fileInput){
+        uploadArea.onclick = ()=> fileInput.click();
+
+        fileInput.onchange = (e)=> handleFiles(e.target.files);
+
+        uploadArea.ondragover = (e)=>{ e.preventDefault(); uploadArea.classList.add('dragover'); };
+        uploadArea.ondragleave = ()=> uploadArea.classList.remove('dragover');
+        uploadArea.ondrop = (e)=>{ 
+          e.preventDefault(); 
+          uploadArea.classList.remove('dragover'); 
+          handleFiles(e.dataTransfer.files); 
+        };
+      }
+
+      function handleFiles(files){
+        Array.from(files).forEach(file => {
+          if(file.size > 10 * 1024 * 1024){
+            alert('⚠️ File ' + file.name + ' terlalu besar (max 10MB)');
+            return;
+          }
+          
+          const doc = {
+            id: Date.now() + Math.random(),
+            name: file.name,
+            size: (file.size / 1024).toFixed(2) + ' KB',
+            type: file.type,
+            uploadDate: new Date().toLocaleDateString('id-ID')
+          };
+          dokumen_kegiatan.push(doc);
+        });
+        renderFileList();
+      }
+
+      function renderFileList(){
+        if(!fileList) return;
+        if(dokumen_kegiatan.length === 0){
+          fileList.innerHTML = '<p style="text-align:center;color:var(--muted);padding:20px">Belum ada dokumen yang diupload</p>';
+          return;
+        }
+        fileList.innerHTML = dokumen_kegiatan.map(doc => {
+          const ext = doc.name.split('.').pop().toUpperCase();
+          return `
+            <div class="file-item">
+              <div class="file-item-info">
+                <div class="file-icon">${ext}</div>
+                <div>
+                  <div style="font-weight:600;font-size:13px">${doc.name}</div>
+                  <div style="font-size:11px;color:var(--muted)">${doc.size} • ${doc.uploadDate}</div>
+                </div>
+              </div>
+              <button class="btn-delete" onclick="deleteDocument(${doc.id})">🗑️ Hapus</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      window.deleteDocument = (id)=>{
+        const idx = dokumen_kegiatan.findIndex(d => d.id === id);
+        if(idx > -1){
+          if(confirm('Hapus dokumen ini?')){
+            dokumen_kegiatan.splice(idx, 1);
+            renderFileList();
+          }
+        }
+      }
+
+      renderFileList();
+
+      // Add visiting
+      const addBtn = document.getElementById('add-visiting');
+      if(addBtn) addBtn.onclick = ()=>openModal('newVisit');
+
+      const addMaster = document.getElementById('add-master');
+      if(addMaster) addMaster.onclick = ()=>{
+        const nama = prompt('Nama Pelanggan:');
+        if(nama){
+          const nid = nextId('CUST', masterpelanggan, 'idcust');
+          masterpelanggan.push({ idcust:nid, tglbuat:formatDateISO(new Date()), namacust:nama });
+          renderPage();
+        }
+      }
+
+      const qvis = document.getElementById('q-vis');
+      if(qvis){ 
+        qvis.oninput = (e)=>{ 
+          const q=e.target.value.toLowerCase(); 
+          const rows = Array.from(document.querySelectorAll('tbody tr')); 
+          rows.forEach(r=>{ 
+            r.style.display = (r.innerText.toLowerCase().includes(q)?'':'none') 
+          }) 
+        } 
+      }
+
+      // Modal
+      $('#open-sample').onclick = ()=>{
+        const nid = nextId('VST', visiting, 'idvisit');
+        visiting.push({ 
+          idvisit:nid, 
+          tglvisit:formatDateISO(new Date()), 
+          hasilvisit_kesepakatan:'Sample visit - presentasi produk', 
+          evident:'-', 
+          voicenote:'-', 
+          jadwalselanjutnya:'', 
+          idcust:'CUST001', 
+          idcc:'CC01', 
+          pic:'PIC01' 
+        });
+        alert('✅ Sample visiting berhasil ditambahkan!');
+        renderPage();
+      }
+
+      $('#modal-cancel').onclick = ()=>closeModal();
+      $('#modal-save').onclick = ()=>saveModal();
+
+      // Menu navigation
+      $all('.nav li').forEach(li=> li.onclick = (ev)=>{ 
+        $all('.nav li').forEach(x=>x.classList.remove('active')); 
+        ev.target.classList.add('active'); 
+        renderPage(); 
+      });
+
+      // Populate selects when modal open
+      if(document.getElementById('m-idcust')){
+        const sc = $('#m-idcust'); 
+        sc.innerHTML = masterpelanggan.map(m=>`<option value="${m.idcust}">${m.idcust} — ${m.namacust}</option>`).join('');
+        const scc = $('#m-idcc'); 
+        scc.innerHTML = pelanggancc.map(c=>`<option value="${c.idcc}">${c.idcc} — ${c.namadinas}</option>`).join('');
+        const sp = $('#m-pic'); 
+        sp.innerHTML = pic.map(p=>`<option value="${p.idpic}">${p.idpic} — ${p.namapic}</option>`).join('');
+      }
+    }
+
+    function openModal(mode, data){
+      $('#modal').style.display = 'flex';
+      $('#m-idvisit').value = mode==='newVisit' ? nextId('VST', visiting, 'idvisit') : (data?.idvisit||'');
+      $('#m-tglvisit').value = formatDateISO(new Date());
+      $('#m-jadwal').value = '';
+      $('#m-hasil').value = '';
+      $('#m-evident').value = '';
+      $('#m-voicenote').value = '';
+    }
+    
+    function closeModal(){ 
+      $('#modal').style.display = 'none'; 
+    }
+
+    function saveModal(){
+      const rec = {
+        idvisit: $('#m-idvisit').value || nextId('VST', visiting, 'idvisit'),
+        tglvisit: $('#m-tglvisit').value || formatDateISO(new Date()),
+        hasilvisit_kesepakatan: $('#m-hasil').value || '-',
+        evident: $('#m-evident').value || '-',
+        voicenote: $('#m-voicenote').value || '-',
+        jadwalselanjutnya: $('#m-jadwal').value || '',
+        idcust: $('#m-idcust').value || masterpelanggan[0].idcust,
+        idcc: $('#m-idcc').value || pelanggancc[0].idcc,
+        pic: $('#m-pic').value || pic[0].idpic
+      };
+
+      visiting.push(rec);
+
+      // CORE LOGIC: bila jadwalselanjutnya terisi → auto-create planning
+      if(rec.jadwalselanjutnya){
+        const newPlan = {
+          idplan: nextId('PLN', planning, 'idplan'),
+          tgl: rec.jadwalselanjutnya,
+          jeniskegiatan: 1, // default
+          jadwalselanjutnya: '-',
+          idvisit: rec.idvisit
+        };
+        planning.push(newPlan);
+        alert('✅ Visiting berhasil disimpan!\n📌 Planning otomatis dibuat: ' + newPlan.idplan + ' pada ' + newPlan.tgl);
+      } else {
+        alert('✅ Visiting berhasil disimpan!');
+      }
+
+      closeModal(); 
+      renderPage();
+    }
+
+    // Init
+    (function init(){
+      // Clock
+      $('#datetime').innerText = nowDateTime();
+      setInterval(()=>{ $('#datetime').innerText = nowDateTime(); }, 60000);
+
+      renderPage();
+      
+      // Close modal on backdrop click
+      document.addEventListener('click', e=>{ 
+        if(e.target.id==='modal') closeModal(); 
+      });
+    })();
+  </script>
+</body>
+</html>
